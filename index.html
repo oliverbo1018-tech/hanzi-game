@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>五年级汉字消消乐 · 苏教版</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: linear-gradient(135deg, #FFF5F5 0%, #F5F0FF 50%, #F0F8FF 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  .header { text-align: center; margin-bottom: 16px; }
+  .header h1 {
+    font-size: 32px; color: #E8739A;
+    text-shadow: 0 2px 8px rgba(232,115,154,0.2);
+    letter-spacing: 4px;
+  }
+  .header p { color: #999; font-size: 13px; margin-top: 4px; }
+
+  .controls {
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+    width: 100%; max-width: 820px;
+  }
+  .controls select, .controls button {
+    padding: 8px 18px; border: 2px solid #F0C8D8;
+    border-radius: 20px; font-size: 14px; font-family: inherit;
+    background: #FFF; color: #555; cursor: pointer; outline: none;
+    transition: all 0.2s;
+  }
+  .controls select:hover, .controls button:hover {
+    border-color: #E8739A;
+    box-shadow: 0 2px 12px rgba(232,115,154,0.15);
+  }
+  .controls select { min-width: 200px; }
+  .controls .score-box, .controls .timer-box {
+    padding: 6px 18px; border-radius: 20px; font-size: 15px;
+    font-weight: bold; background: #FFF0F5;
+    border: 2px solid #F8D0E0; color: #C06080;
+    min-width: 80px; text-align: center;
+  }
+  .controls .timer-box.warning { color: #E05050; border-color: #E05050; background: #FFF0F0; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #F8A0B8, #E8739A) !important;
+    color: #FFF !important; border-color: #E8739A !important; font-weight: bold;
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(232,115,154,0.3) !important;
+  }
+  .btn-secondary {
+    background: linear-gradient(135deg, #F5E6F0, #E8D0E0) !important;
+    color: #A07080 !important; border-color: #D8B8C8 !important;
+  }
+
+  .game-area {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    width: 100%; max-width: 820px;
+    padding: 20px 10px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 24px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 24px rgba(200,150,180,0.1);
+    min-height: 360px;
+  }
+
+  .card {
+    aspect-ratio: 1 / 0.9;
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: bold;
+    cursor: pointer; transition: all 0.25s ease;
+    user-select: none;
+    box-shadow: 0 3px 12px rgba(200,160,180,0.12);
+    border: 2px solid transparent;
+  }
+  .card.char { background: #FFE8EE; color: #D0607A; border-color: #F8D0DC; }
+  .card.pinyin { background: #F0B0C8; color: #FFF; border-color: #E090B0; }
+  .card:hover:not(.matched):not(.selected) {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(200,150,180,0.2);
+  }
+  .card.selected {
+    transform: scale(1.06);
+    border-color: #E8739A;
+    box-shadow: 0 0 0 3px rgba(232,115,154,0.3);
+  }
+  .card.matched {
+    opacity: 0.35; cursor: default; transform: scale(0.92);
+    background: #E0E8E0 !important; color: #A0B0A0 !important;
+    border-color: #D0D8D0 !important; pointer-events: none;
+  }
+  .card.wrong {
+    animation: shake 0.4s ease;
+    border-color: #FF6B6B !important;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .message {
+    margin-top: 12px; text-align: center; font-size: 16px;
+    color: #E8739A; min-height: 28px; font-weight: bold;
+  }
+
+  .modal-overlay {
+    display: none;
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.3);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    justify-content: center; align-items: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: #FFF; border-radius: 28px;
+    padding: 40px 48px; text-align: center;
+    box-shadow: 0 8px 40px rgba(200,150,180,0.25);
+    max-width: 400px; width: 90%;
+  }
+  .modal-box h2 { font-size: 28px; color: #E8739A; margin-bottom: 8px; }
+  .modal-box .final-score { font-size: 48px; color: #D0607A; font-weight: bold; margin: 8px 0; }
+  .modal-box p { color: #888; font-size: 14px; margin-bottom: 20px; }
+  .modal-box button {
+    padding: 10px 36px; border-radius: 24px; border: none;
+    background: linear-gradient(135deg, #F8A0B8, #E8739A);
+    color: #FFF; font-size: 16px; cursor: pointer;
+    font-family: inherit; font-weight: bold; transition: all 0.2s;
+  }
+  .modal-box button:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(232,115,154,0.3); }
+
+  @media (max-width: 640px) {
+    .game-area { gap: 8px; padding: 12px 6px; }
+    .card { font-size: 18px; border-radius: 12px; }
+    .controls { gap: 8px; }
+    .controls select { min-width: 140px; font-size: 12px; }
+    .header h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🌸 汉字消消乐</h1>
+  <p>苏教版 · 小学五年级语文 · 点击匹配汉字与拼音</p>
+</div>
+
+<div class="controls">
+  <select id="unitSelect">
+    <option value="all">📚 全部单元</option>
+  </select>
+  <button id="btnRandom" class="btn-secondary">🎲 随机</button>
+  <span class="score-box">🏆 <span id="scoreDisplay">0</span></span>
+  <span class="timer-box" id="timerDisplay">⏱ 120s</span>
+  <button id="btnStart" class="btn-primary">▶ 开始游戏</button>
+</div>
+
+<div id="gameArea" class="game-area"></div>
+<div id="message" class="message"></div>
+
+<div id="modalOverlay" class="modal-overlay">
+  <div class="modal-box">
+    <h2>🎉 游戏结束！</h2>
+    <div class="final-score" id="finalScore">0</div>
+    <p>得分</p>
+    <button id="btnRestart">🔄 再来一局</button>
+  </div>
+</div>
+
+<script>
+// ===================================================================
+// 1. 汉字数据 — 苏教版五年级上册 + 下册（按单元）
+// ===================================================================
+const DATA = {
+  // —— 上册 7 个单元 ——
+  "上册·第一单元": [
+    {char:"窃",pinyin:"qiè"},{char:"腋",pinyin:"yè"},{char:"婪",pinyin:"lán"},{char:"辘",pinyin:"lù"},{char:"撑",pinyin:"chēng"},
+    {char:"囫",pinyin:"hú"},{char:"囵",pinyin:"lún"},{char:"甚",pinyin:"shèn"},{char:"心",pinyin:"xīn"},{char:"安",pinyin:"ān"}
+  ],
+  "上册·第二单元": [
+    {char:"泊",pinyin:"bó"},{char:"榆",pinyin:"yú"},{char:"畔",pinyin:"pàn"},{char:"帐",pinyin:"zhàng"},{char:"聒",pinyin:"guō"},
+    {char:"黎",pinyin:"lí"},{char:"晕",pinyin:"yùn"},{char:"漆",pinyin:"qī"},{char:"幕",pinyin:"mù"},{char:"愈",pinyin:"yù"}
+  ],
+  "上册·第三单元": [
+    {char:"鲸",pinyin:"jīng"},{char:"鳍",pinyin:"qí"},{char:"滤",pinyin:"lǜ"},{char:"吨",pinyin:"dūn"},{char:"肺",pinyin:"fèi"},
+    {char:"胎",pinyin:"tāi"},{char:"矮",pinyin:"ǎi"},{char:"判",pinyin:"pàn"},{char:"断",pinyin:"duàn"},{char:"肚",pinyin:"dù"}
+  ],
+  "上册·第四单元": [
+    {char:"捞",pinyin:"lāo"},{char:"饵",pinyin:"ěr"},{char:"溅",pinyin:"jiàn"},{char:"钩",pinyin:"gōu"},{char:"翼",pinyin:"yì"},
+    {char:"纵",pinyin:"zòng"},{char:"啪",pinyin:"pā"},{char:"腮",pinyin:"sāi"},{char:"皎",pinyin:"jiǎo"},{char:"唇",pinyin:"chún"}
+  ],
+  "上册·第五单元": [
+    {char:"遨",pinyin:"áo"},{char:"梁",pinyin:"liáng"},{char:"诞",pinyin:"dàn"},{char:"赐",pinyin:"cì"},{char:"呕",pinyin:"ǒu"},
+    {char:"泌",pinyin:"mì"},{char:"埃",pinyin:"āi"},{char:"械",pinyin:"xiè"},{char:"储",pinyin:"chǔ"},{char:"焊",pinyin:"hàn"}
+  ],
+  "上册·第六单元": [
+    {char:"颤",pinyin:"chàn"},{char:"憧",pinyin:"chōng"},{char:"憬",pinyin:"jǐng"},{char:"腼",pinyin:"miǎn"},{char:"腆",pinyin:"tiǎn"},
+    {char:"誊",pinyin:"téng"},{char:"版",pinyin:"bǎn"},{char:"谨",pinyin:"jǐn"},{char:"慎",pinyin:"shèn"},{char:"歧",pinyin:"qí"}
+  ],
+  "上册·第七单元": [
+    {char:"损",pinyin:"sǔn"},{char:"皇",pinyin:"huáng"},{char:"珑",pinyin:"lóng"},{char:"剔",pinyin:"tī"},{char:"杭",pinyin:"háng"},
+    {char:"莱",pinyin:"lái"},{char:"瑶",pinyin:"yáo"},{char:"宏",pinyin:"hóng"},{char:"宋",pinyin:"sòng"},{char:"侵",pinyin:"qīn"}
+  ],
+  // —— 下册 7 个单元 ——
+  "下册·第一单元": [
+    {char:"锹",pinyin:"qiāo"},{char:"径",pinyin:"jìng"},{char:"萌",pinyin:"méng"},{char:"畜",pinyin:"chù"},{char:"寂",pinyin:"jì"},
+    {char:"寞",pinyin:"mò"},{char:"柳",pinyin:"liǔ"},{char:"絮",pinyin:"xù"},{char:"蹦",pinyin:"bèng"},{char:"漾",pinyin:"yàng"}
+  ],
+  "下册·第二单元": [
+    {char:"茅",pinyin:"máo"},{char:"檐",pinyin:"yán"},{char:"翁",pinyin:"wēng"},{char:"锄",pinyin:"chú"},{char:"勃",pinyin:"bó"},
+    {char:"箬",pinyin:"ruò"},{char:"笠",pinyin:"lì"},{char:"蓑",pinyin:"suō"},{char:"剥",pinyin:"bō"},{char:"莲",pinyin:"lián"}
+  ],
+  "下册·第三单元": [
+    {char:"吏",pinyin:"lì"},{char:"惭",pinyin:"cán"},{char:"愧",pinyin:"kuì"},{char:"岔",pinyin:"chà"},{char:"御",pinyin:"yù"},
+    {char:"嘹",pinyin:"liáo"},{char:"咆",pinyin:"páo"},{char:"哮",pinyin:"xiào"},{char:"疯",pinyin:"fēng"},{char:"狞",pinyin:"níng"}
+  ],
+  "下册·第四单元": [
+    {char:"妒",pinyin:"dù"},{char:"忌",pinyin:"jì"},{char:"曹",pinyin:"cáo"},{char:"督",pinyin:"dū"},{char:"擂",pinyin:"léi"},
+    {char:"呐",pinyin:"nà"},{char:"弩",pinyin:"nǔ"},{char:"丞",pinyin:"chéng"},{char:"瑜",pinyin:"yú"},{char:"幔",pinyin:"màn"}
+  ],
+  "下册·第五单元": [
+    {char:"艾",pinyin:"ài"},{char:"涩",pinyin:"sè"},{char:"瓷",pinyin:"cí"},{char:"莓",pinyin:"méi"},{char:"柜",pinyin:"guì"},
+    {char:"锈",pinyin:"xiù"},{char:"匣",pinyin:"xiá"},{char:"誉",pinyin:"yù"},{char:"旷",pinyin:"kuàng"},{char:"艘",pinyin:"sōu"}
+  ],
+  "下册·第六单元": [
+    {char:"簰",pinyin:"pái"},{char:"筏",pinyin:"fá"},{char:"埠",pinyin:"bù"},{char:"骡",pinyin:"luó"},{char:"驮",pinyin:"tuó"},
+    {char:"蚕",pinyin:"cán"},{char:"桑",pinyin:"sāng"},{char:"昼",pinyin:"zhòu"},{char:"耘",pinyin:"yún"},{char:"插",pinyin:"chā"}
+  ],
+  "下册·第七单元": [
+    {char:"巍",pinyin:"wēi"},{char:"峨",pinyin:"é"},{char:"畦",pinyin:"qí"},{char:"沱",pinyin:"tuó"},{char:"臂",pinyin:"bì"},
+    {char:"塑",pinyin:"sù"},{char:"屹",pinyin:"yì"},{char:"貅",pinyin:"xiū"},{char:"犷",pinyin:"guǎng"},{char:"禀",pinyin:"bǐng"}
+  ]
+};
+
+// ===================================================================
+// 2. 游戏状态
+// ===================================================================
+let state = {
+  score: 0,
+  timeLeft: 120,
+  timerId: null,
+  gameStarted: false,
+  cards: [],
+  selectedId: null,
+  firstPickId: null,
+};
+
+// ===================================================================
+// 3. DOM 引用
+// ===================================================================
+const $ = id => document.getElementById(id);
+const unitSelect = $('unitSelect');
+const btnRandom = $('btnRandom');
+const btnStart = $('btnStart');
+const scoreDisplay = $('scoreDisplay');
+const timerDisplay = $('timerDisplay');
+const gameArea = $('gameArea');
+const message = $('message');
+const modalOverlay = $('modalOverlay');
+const finalScore = $('finalScore');
+const btnRestart = $('btnRestart');
+
+// ===================================================================
+// 4. 填充单元选项
+// ===================================================================
+const unitKeys = Object.keys(DATA);
+unitKeys.forEach(key => {
+  const opt = document.createElement('option');
+  opt.value = key;
+  opt.textContent = key;
+  unitSelect.appendChild(opt);
+});
+
+// ===================================================================
+// 5. 核心函数
+// ===================================================================
+
+/** 获取当前选中单元的汉字池（去重） */
+function getCurrentPool() {
+  const sel = unitSelect.value;
+  if (sel === 'all') {
+    const seen = new Set();
+    const all = [];
+    unitKeys.forEach(k => {
+      DATA[k].forEach(item => {
+        if (!seen.has(item.char)) {
+          seen.add(item.char);
+          all.push({ ...item, unit: k });
+        }
+      });
+    });
+    return all;
+  }
+  return DATA[sel].map(item => ({ ...item, unit: sel }));
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/** 生成一局卡片：取 10 对 => 20 张卡 => 4行×5列 */
+function generateCardsFromPool(pool, count = 10) {
+  if (pool.length === 0) return [];
+  const actualCount = Math.min(count, pool.length);
+  const selected = shuffle([...pool]).slice(0, actualCount);
+
+  const charCards = selected.map((item, i) => ({
+    id: `c-${i}`, pairId: i, type: 'char',
+    char: item.char, pinyin: item.pinyin, unit: item.unit, matched: false,
+  }));
+  const pinyinCards = selected.map((item, i) => ({
+    id: `p-${i}`, pairId: i, type: 'pinyin',
+    char: item.char, pinyin: item.pinyin, unit: item.unit, matched: false,
+  }));
+
+  let all = [];
+  for (let i = 0; i < selected.length; i++) {
+    all.push(charCards[i], pinyinCards[i]);
+  }
+  return shuffle(all);
+}
+
+function renderGame() {
+  gameArea.innerHTML = '';
+  state.cards.forEach(card => {
+    const div = document.createElement('div');
+    div.className = `card ${card.type}`;
+    if (card.matched) div.classList.add('matched');
+    div.dataset.id = card.id;
+    div.dataset.pairId = card.pairId;
+    div.dataset.type = card.type;
+    div.textContent = card.type === 'char' ? card.char : card.pinyin;
+    div.addEventListener('click', () => onCardClick(card.id));
+    if (card.id === state.selectedId && !card.matched) {
+      div.classList.add('selected');
+    }
+    gameArea.appendChild(div);
+  });
+}
+
+function checkAllMatched() {
+  return state.cards.length > 0 && state.cards.every(c => c.matched);
+}
+
+function endGame() {
+  if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+  state.gameStarted = false;
+  btnStart.textContent = '▶ 开始游戏';
+  finalScore.textContent = state.score;
+  modalOverlay.classList.add('show');
+}
+
+function updateTimerDisplay() {
+  timerDisplay.textContent = `⏱ ${state.timeLeft}s`;
+  timerDisplay.classList.toggle('warning', state.timeLeft <= 15);
+}
+
+// ===================================================================
+// 6. 交互事件
+// ===================================================================
+
+function onCardClick(id) {
+  if (!state.gameStarted) {
+    message.textContent = '💡 请先点击「开始游戏」再玩哦！';
+    return;
+  }
+  const card = state.cards.find(c => c.id === id);
+  if (!card || card.matched) return;
+
+  if (state.selectedId === null) {
+    state.selectedId = id;
+    state.firstPickId = id;
+    renderGame();
+    message.textContent = '';
+    return;
+  }
+
+  if (state.selectedId === id) {
+    state.selectedId = null;
+    state.firstPickId = null;
+    renderGame();
+    return;
+  }
+
+  const first = state.cards.find(c => c.id === state.selectedId);
+  const second = card;
+
+  if (!first || !first.matched && !second.matched) {
+    if (first.type !== second.type && first.pairId === second.pairId) {
+      first.matched = true;
+      second.matched = true;
+      state.score += 10;
+      scoreDisplay.textContent = state.score;
+      state.selectedId = null;
+      state.firstPickId = null;
+      renderGame();
+      message.textContent = '✅ +10 分！继续加油！';
+      message.style.color = '#6BCB77';
+      if (checkAllMatched()) endGame();
+    } else {
+      message.textContent = '❌ 不匹配，再试试！';
+      message.style.color = '#FF6B6B';
+      const els = gameArea.querySelectorAll(`[data-id="${first.id}"],[data-id="${second.id}"]`);
+      els.forEach(el => el.classList.add('wrong'));
+      setTimeout(() => els.forEach(el => el.classList.remove('wrong')), 500);
+      state.selectedId = null;
+      state.firstPickId = null;
+      renderGame();
+    }
+  }
+}
+
+function startGame() {
+  if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+  state.score = 0;
+  state.timeLeft = 120;
+  state.gameStarted = true;
+  state.selectedId = null;
+  state.firstPickId = null;
+  scoreDisplay.textContent = '0';
+  updateTimerDisplay();
+  message.textContent = '🎯 快去配对吧！';
+  message.style.color = '#E8739A';
+  btnStart.textContent = '⏳ 进行中…';
+  modalOverlay.classList.remove('show');
+  refreshCardsFromCurrentUnit();
+  state.timerId = setInterval(() => {
+    state.timeLeft--;
+    updateTimerDisplay();
+    if (state.timeLeft <= 0) endGame();
+  }, 1000);
+}
+
+function refreshCardsFromCurrentUnit() {
+  const pool = getCurrentPool();
+  // 取 10 对 => 20 张卡，正好 4行×5列
+  const pairCount = Math.min(10, pool.length);
+  state.cards = generateCardsFromPool(pool, pairCount);
+  renderGame();
+}
+
+function randomRefresh() {
+  state.selectedId = null;
+  state.firstPickId = null;
+  refreshCardsFromCurrentUnit();
+  message.textContent = state.gameStarted
+    ? '🎲 已随机刷新！'
+    : '🎲 已随机刷新，点击「开始游戏」计时配对吧！';
+  message.style.color = '#E8739A';
+}
+
+// ===================================================================
+// 7. 事件绑定
+// ===================================================================
+btnStart.addEventListener('click', startGame);
+btnRandom.addEventListener('click', randomRefresh);
+btnRestart.addEventListener('click', () => {
+  modalOverlay.classList.remove('show');
+  startGame();
+});
+unitSelect.addEventListener('change', () => {
+  if (!state.gameStarted && state.cards.length > 0) {
+    randomRefresh();
+  } else {
+    refreshCardsFromCurrentUnit();
+  }
+});
+
+// ===================================================================
+// 8. 初始化
+// ===================================================================
+refreshCardsFromCurrentUnit();
+message.textContent = '✨ 选择单元后点击「随机」浏览，点「开始游戏」计时配对！';
+</script>
+</body>
+</html>
